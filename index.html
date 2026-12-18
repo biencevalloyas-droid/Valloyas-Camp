@@ -1,0 +1,1750 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Valloyas Camp — Solo Boxing Tracker</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Oswald -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Oswald', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #0f172a;
+      color: #f8fafc;
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+    .font-clock {
+      font-family: 'Oswald', sans-serif;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.02em;
+    }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; animation: fadeIn 0.18s ease-out; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    #timerArcProgress {
+      transition: stroke-dashoffset 0.25s linear, stroke 0.25s ease;
+    }
+    .glow-work { box-shadow: 0 0 36px -8px rgba(16, 185, 129, 0.45); border-color: #10b981; }
+    .glow-warn { box-shadow: 0 0 36px -8px rgba(245, 158, 11, 0.5); border-color: #f59e0b; }
+    .glow-rest { box-shadow: 0 0 36px -8px rgba(239, 68, 68, 0.45); border-color: #ef4444; }
+    .glow-prep { box-shadow: 0 0 36px -8px rgba(56, 189, 248, 0.4); border-color: #38bdf8; }
+    .glow-idle { border-color: #334155; }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[#0f172a] text-slate-100 pb-24">
+
+  <!-- TOP BRAND HEADER & GLOBAL SESSION STOPWATCH -->
+  <header class="sticky top-0 z-30 bg-[#0f172a]/95 backdrop-blur-md border-b border-slate-800">
+    <div class="max-w-3xl mx-auto px-4 h-16 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 shrink-0 rounded-xl bg-gradient-to-br from-red-500 to-red-700 flex items-center justify-center shadow-lg shadow-red-900/40">
+          <!-- Boxing Glove SVG Icon -->
+          <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 11V7a4 4 0 0 0-4-4h-3a4 4 0 0 0-4 4v5a6 6 0 0 0 6 6h1a4 4 0 0 0 4-4v-3z"/>
+            <path d="M7 11H5a2 2 0 0 0-2 2v1a3 3 0 0 0 3 3h1"/>
+            <path d="M9 18v3h8v-3"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="font-display font-bold text-lg sm:text-xl tracking-wide uppercase leading-none text-white truncate">
+            Valloyas <span class="text-red-500">Camp</span>
+          </h1>
+          <p class="text-[10px] text-slate-400 font-semibold tracking-wider uppercase truncate">Solo Boxing Tracker</p>
+        </div>
+      </div>
+
+      <button id="headerSoundToggle" type="button" title="Toggle Sound" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 transition active:scale-95 text-slate-200 flex items-center gap-1.5">
+        <svg id="soundIconOn" class="w-5 h-5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+        </svg>
+        <svg id="soundIconOff" class="w-5 h-5 hidden text-red-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <line x1="23" y1="9" x2="17" y2="15"></line>
+          <line x1="17" y1="9" x2="23" y2="15"></line>
+        </svg>
+        <span id="soundLabel" class="hidden sm:inline text-xs font-bold uppercase tracking-wider">Sound On</span>
+      </button>
+    </div>
+
+    <!-- Pinned Global Session Stopwatch -->
+    <div class="bg-slate-900/95 border-t border-slate-800">
+      <div class="max-w-3xl mx-auto px-4 py-2 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span id="sessionDot" class="w-2.5 h-2.5 rounded-full bg-slate-500"></span>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Session</span>
+          <span id="sessionDisplay" class="font-clock text-lg font-bold text-white leading-none">00:00:00</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button id="sessionStartPauseBtn" type="button" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold uppercase tracking-wider transition active:scale-95">
+            Start
+          </button>
+          <button id="sessionResetBtn" type="button" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-[11px] font-bold uppercase tracking-wider transition active:scale-95">
+            Reset
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT CONTAINER -->
+  <main class="flex-1 max-w-3xl w-full mx-auto px-4 pt-5 pb-6 space-y-5">
+
+    <!-- ================================================================ -->
+    <!-- TAB 1: TIMER                                                     -->
+    <!-- ================================================================ -->
+    <section id="tab-timer" class="tab-pane active space-y-4">
+      <!-- Loaded Routine Banner -->
+      <div id="loadedRoutineBanner" class="hidden bg-red-950/40 border border-red-500/40 rounded-2xl px-4 py-2.5 flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-red-400 block">Loaded</span>
+          <span id="loadedRoutineName" class="text-sm font-bold text-white truncate block">Routine</span>
+        </div>
+        <button id="clearLoadedRoutineBtn" type="button" class="text-xs font-bold text-slate-300 hover:text-white px-2 py-1">✕</button>
+      </div>
+
+      <!-- Timer Display Card -->
+      <div id="timerCard" class="bg-[#1e293b] border-2 glow-idle rounded-3xl p-6 flex flex-col items-center justify-center relative transition-all">
+        <!-- Mode Toggle -->
+        <div class="flex items-center bg-slate-900/90 border border-slate-800 rounded-xl p-1 mb-5">
+          <button id="modeRoundsBtn" type="button" class="px-4 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider bg-red-600 text-white transition">Rounds</button>
+          <button id="modeContinuousBtn" type="button" class="px-4 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider text-slate-400 hover:text-white transition">Continuous</button>
+        </div>
+
+        <!-- Circular SVG Progress Arc -->
+        <div class="relative w-60 h-60 sm:w-64 sm:h-64 flex items-center justify-center">
+          <svg class="w-full h-full -rotate-90" viewBox="0 0 220 220">
+            <circle cx="110" cy="110" r="98" fill="none" stroke="#0f172a" stroke-width="14"></circle>
+            <circle id="timerArcProgress" cx="110" cy="110" r="98" fill="none" stroke="#ef4444" stroke-width="14" stroke-linecap="round" stroke-dasharray="615.75" stroke-dashoffset="0"></circle>
+          </svg>
+          <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+            <span id="timerStatusBadge" class="px-3 py-0.5 rounded-full text-[11px] font-extrabold uppercase tracking-widest bg-slate-800 text-slate-300 border border-slate-700 mb-2">READY</span>
+            <div id="timerDisplay" class="font-clock text-6xl sm:text-7xl font-bold text-white leading-none">03:00</div>
+            <div id="roundIndicator" class="mt-2 text-xs font-bold uppercase tracking-wider text-slate-400">Round 1 of 3</div>
+          </div>
+        </div>
+
+        <!-- Primary Controls -->
+        <div class="grid grid-cols-3 gap-2.5 w-full max-w-sm mt-6">
+          <button id="timerResetBtn" type="button" class="py-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold uppercase text-xs tracking-wider active:scale-95 transition">
+            Reset
+          </button>
+          <button id="timerPlayPauseBtn" type="button" class="py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold uppercase text-sm tracking-wider shadow-lg shadow-emerald-900/40 active:scale-95 transition">
+            Start
+          </button>
+          <button id="timerSkipBtn" type="button" class="py-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold uppercase text-xs tracking-wider active:scale-95 transition">
+            Skip
+          </button>
+        </div>
+
+        <button id="testSoundBtn" type="button" class="mt-4 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-300 hover:text-white transition active:scale-95">
+          🔔 Test Bell &amp; 10s Clapper
+        </button>
+      </div>
+
+      <!-- Adjustable Timer Settings -->
+      <div class="bg-[#1e293b] border border-slate-800 rounded-2xl p-4 space-y-4">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div>
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Work (Min : Sec)</label>
+            <div class="flex items-center gap-1">
+              <input id="workMinInput" type="number" min="0" max="120" value="3" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2 py-2 text-center text-sm font-bold text-white focus:outline-none focus:border-red-500" />
+              <span class="font-bold text-slate-500">:</span>
+              <input id="workSecInput" type="number" min="0" max="59" value="0" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2 py-2 text-center text-sm font-bold text-white focus:outline-none focus:border-red-500" />
+            </div>
+          </div>
+          <div id="restSettingWrap">
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Rest (Min : Sec)</label>
+            <div class="flex items-center gap-1">
+              <input id="restMinInput" type="number" min="0" max="30" value="1" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2 py-2 text-center text-sm font-bold text-white focus:outline-none focus:border-red-500" />
+              <span class="font-bold text-slate-500">:</span>
+              <input id="restSecInput" type="number" min="0" max="59" value="0" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2 py-2 text-center text-sm font-bold text-white focus:outline-none focus:border-red-500" />
+            </div>
+          </div>
+          <div id="roundsSettingWrap">
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Rounds</label>
+            <div class="flex items-center gap-1">
+              <button id="roundsMinusBtn" type="button" class="px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-700 hover:bg-slate-800 text-white font-bold">−</button>
+              <input id="roundsInput" type="number" min="1" max="50" value="3" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-1 py-2 text-center text-sm font-bold text-white focus:outline-none focus:border-red-500" />
+              <button id="roundsPlusBtn" type="button" class="px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-700 hover:bg-slate-800 text-white font-bold">+</button>
+            </div>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">10s Prep Delay</label>
+            <select id="prepDelaySelect" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2 py-2 text-sm font-bold text-white focus:outline-none focus:border-red-500">
+              <option value="10" selected>On (10s)</option>
+              <option value="0">Off (0s)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- TAB 2: ROUTINES (CRUD)                                           -->
+    <!-- ================================================================ -->
+    <section id="tab-routines" class="tab-pane space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h2 class="font-display font-bold text-2xl uppercase tracking-wide text-white">Solo <span class="text-red-500">Routines</span></h2>
+          <p class="text-xs text-slate-400">Create, edit, delete, and load drills straight into the Timer.</p>
+        </div>
+        <button id="openAddRoutineBtn" type="button" class="px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold uppercase text-xs tracking-wider shadow-lg shadow-red-900/30 active:scale-95 transition shrink-0">
+          + Add
+        </button>
+      </div>
+      <div id="routinesList" class="space-y-3"></div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- TAB 3: S&C (TOTAL REPS ONLY — NO SETS)                           -->
+    <!-- ================================================================ -->
+    <section id="tab-sc" class="tab-pane space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="font-display font-bold text-2xl uppercase tracking-wide text-white">S&amp;C <span class="text-red-500">Total Reps</span></h2>
+          <p class="text-xs text-slate-400">Track cumulative reps only (no sets). Saved automatically.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="scResetAllBtn" type="button" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 font-bold uppercase text-[11px] tracking-wider active:scale-95 transition">
+            Reset All
+          </button>
+          <button id="openAddScBtn" type="button" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold uppercase text-xs tracking-wider active:scale-95 transition">
+            + Add
+          </button>
+        </div>
+      </div>
+      <div id="scList" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- TAB 4: CHALLENGES (SPARRING ROUNDS & BAG CHALLENGES)             -->
+    <!-- ================================================================ -->
+    <section id="tab-challenges" class="tab-pane space-y-4">
+      <div>
+        <h2 class="font-display font-bold text-2xl uppercase tracking-wide text-white">Sparring &amp; Bag <span class="text-red-500">Challenges</span></h2>
+        <p class="text-xs text-slate-400">Load sparring rounds or endurance challenges directly into the Timer. Log your Personal Best after finishing.</p>
+      </div>
+
+      <!-- Category Filter Pills -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" data-chal-filter="all" class="chal-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-bold uppercase tracking-wider bg-red-600 text-white transition active:scale-95">All</button>
+        <button type="button" data-chal-filter="sparring" class="chal-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-bold uppercase tracking-wider bg-slate-800 border border-slate-700 text-slate-300 hover:text-white transition active:scale-95">Sparring Rounds</button>
+        <button type="button" data-chal-filter="challenge" class="chal-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-bold uppercase tracking-wider bg-slate-800 border border-slate-700 text-slate-300 hover:text-white transition active:scale-95">Bag Challenges</button>
+      </div>
+
+      <!-- Selected Challenge / Sparring Panel -->
+      <div class="bg-[#1e293b] border-2 border-slate-700 rounded-3xl p-5 space-y-4">
+        <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-800 pb-3">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 mb-1">
+              <span id="chalTagBadge" class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-red-500/20 text-red-400 border border-red-500/30">Sparring</span>
+              <span id="chalPbBadge" class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/30 hidden">PB: 0</span>
+            </div>
+            <h3 id="chalTitleDisplay" class="font-display text-xl sm:text-2xl font-bold uppercase text-white">4-Round Technical Sparring</h3>
+            <p id="chalDescDisplay" class="text-xs text-slate-400">4 × 3:00 work / 1:00 rest — crisp timing, defense, and distance control.</p>
+          </div>
+          <div class="text-right">
+            <div class="text-[10px] uppercase text-slate-400 font-bold">Elapsed</div>
+            <div id="chalElapsedDisplay" class="font-clock text-4xl font-bold text-white leading-none">00:00</div>
+          </div>
+        </div>
+
+        <!-- Manual PB Score Entry (only shown for punch/score challenges) -->
+        <div id="chalPbEntryBox" class="hidden bg-slate-900/70 border border-amber-500/30 rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center gap-3">
+          <div class="flex-1 min-w-0">
+            <label for="chalManualScoreInput" class="block text-[10px] font-bold uppercase tracking-wider text-amber-300 mb-1">Log Final Punch Count / Score (PB)</label>
+            <input id="chalManualScoreInput" type="number" min="0" max="100000" placeholder="Enter total punches after session..." class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white font-semibold focus:outline-none focus:border-amber-400" />
+          </div>
+          <button id="chalSavePbBtn" type="button" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold uppercase text-xs tracking-wider active:scale-95 transition shrink-0">
+            Save PB
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <button id="chalStartPauseBtn" type="button" class="py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold uppercase text-xs tracking-wider active:scale-95 transition">
+            Start Clock
+          </button>
+          <button id="chalResetBtn" type="button" class="py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold uppercase text-xs tracking-wider active:scale-95 transition">
+            Reset Clock
+          </button>
+          <button id="chalLoadToTimerBtn" type="button" class="py-3 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold uppercase text-xs tracking-wider active:scale-95 transition">
+            Load to Timer
+          </button>
+        </div>
+      </div>
+
+      <!-- Selectable Sparring & Challenges Grid -->
+      <div id="challengesGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- TAB 5: CAMP (MACROS + TIMELINE + CALENDAR + TAPERING)            -->
+    <!-- ================================================================ -->
+    <section id="tab-camp" class="tab-pane space-y-5">
+      <div>
+        <h2 class="font-display font-bold text-2xl uppercase tracking-wide text-white">Weight &amp; <span class="text-red-500">Camp Plan</span></h2>
+        <p class="text-xs text-slate-400">Daily macros, camp countdown, monthly calendar, and tapering phases.</p>
+      </div>
+
+      <!-- Fighter Weight & Macro Calculator -->
+      <div class="bg-[#1e293b] border border-slate-800 rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="font-display font-bold text-lg uppercase text-white">Weight &amp; <span class="text-red-500">Macro</span> Calculator</h3>
+          <div class="flex items-center gap-3 text-[11px] font-semibold text-slate-400">
+            <span>BMR: <strong id="resBmr" class="text-white">—</strong> kcal</span>
+            <span>TDEE: <strong id="resTdee" class="text-white">—</strong> kcal</span>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Age (yrs)</label>
+            <input id="calcAge" type="number" min="12" max="90" value="24" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-red-500" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Height (cm)</label>
+            <input id="calcHeight" type="number" min="120" max="230" value="170" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-red-500" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Current Weight (kg)</label>
+            <input id="calcCurrentWeight" type="number" step="0.1" min="35" max="200" value="65" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-red-500" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-red-400 mb-1">Goal Weight (kg)</label>
+            <input id="calcGoalWeight" type="number" step="0.1" min="35" max="200" value="61" class="w-full bg-slate-900 border border-red-500/50 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-red-500" />
+          </div>
+          <div class="col-span-2">
+            <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Activity Level</label>
+            <select id="calcActivity" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-red-500">
+              <option value="1.2">Sedentary</option>
+              <option value="1.375">Light (1–3 days/wk)</option>
+              <option value="1.55" selected>Moderate (4–5 days/wk)</option>
+              <option value="1.725">Hard Camp (6–7 days/wk)</option>
+              <option value="1.9">Fight Camp 2x Daily</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 pt-1">
+          <div class="bg-red-950/40 border border-red-500/40 rounded-xl p-3 text-center col-span-2 sm:col-span-1">
+            <div class="text-[10px] font-bold uppercase text-red-400">Calories</div>
+            <div id="resCalories" class="font-clock text-2xl font-bold text-white">—</div>
+            <div class="text-[9px] text-slate-400">kcal / day</div>
+          </div>
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 text-center">
+            <div class="text-[10px] font-bold uppercase text-sky-400">Protein</div>
+            <div id="resProtein" class="font-clock text-2xl font-bold text-white">—</div>
+            <div class="text-[9px] text-slate-500">g/day</div>
+          </div>
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 text-center">
+            <div class="text-[10px] font-bold uppercase text-amber-400">Carbs</div>
+            <div id="resCarbs" class="font-clock text-2xl font-bold text-white">—</div>
+            <div class="text-[9px] text-slate-500">g/day</div>
+          </div>
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 text-center">
+            <div class="text-[10px] font-bold uppercase text-emerald-400">Fats</div>
+            <div id="resFats" class="font-clock text-2xl font-bold text-white">—</div>
+            <div class="text-[9px] text-slate-500">g/day</div>
+          </div>
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 text-center col-span-2 sm:col-span-1">
+            <div class="text-[10px] font-bold uppercase text-slate-400">Weight Diff</div>
+            <div id="resWeightDiff" class="font-clock text-2xl font-bold text-white">—</div>
+            <div class="text-[9px] text-slate-500">kg to goal</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Camp Countdown & Timeline -->
+      <div class="bg-[#1e293b] border border-slate-800 rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="font-display font-bold text-lg uppercase text-white">Camp <span class="text-red-500">Countdown</span> &amp; Timeline</h3>
+            <p class="text-xs text-slate-400">Set your camp length and start date to calculate Fight Day &amp; pacing.</p>
+          </div>
+          <span id="campStatusBadge" class="px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-slate-800 text-slate-300 border border-slate-700">IN CAMP</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Camp Length (Weeks)</label>
+            <input id="campWeeksInput" type="number" min="1" max="52" value="6" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white font-semibold focus:outline-none focus:border-red-500" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Camp Start Date</label>
+            <input id="campStartDateInput" type="date" value="2026-12-18" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white font-semibold focus:outline-none focus:border-red-500" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-red-400 mb-1">Fight Day / End Date</label>
+            <div id="campEndDateDisplay" class="w-full bg-slate-900/70 border border-red-500/40 rounded-xl px-3 py-2.5 text-sm text-white font-bold">—</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 text-center">
+            <div class="text-[10px] font-bold uppercase text-slate-400">Current Week</div>
+            <div id="campCurrentWeekDisplay" class="font-clock text-xl sm:text-2xl font-bold text-white mt-0.5">—</div>
+          </div>
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 text-center">
+            <div class="text-[10px] font-bold uppercase text-slate-400">Days Left</div>
+            <div id="campDaysLeftDisplay" class="font-clock text-xl sm:text-2xl font-bold text-red-400 mt-0.5">—</div>
+          </div>
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 text-center">
+            <div class="text-[10px] font-bold uppercase text-slate-400">Weight Pace</div>
+            <div id="campWeightPaceDisplay" class="font-clock text-xl sm:text-2xl font-bold text-amber-400 mt-0.5">—</div>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex justify-between text-[11px] font-semibold text-slate-400 mb-1.5">
+            <span>Camp Progress</span>
+            <span id="campProgressPctText">0%</span>
+          </div>
+          <div class="w-full h-3 bg-slate-900 rounded-full overflow-hidden border border-slate-700/70">
+            <div id="campProgressBar" class="h-full bg-gradient-to-r from-red-600 via-amber-500 to-emerald-500 transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Monthly Camp Calendar -->
+      <div class="bg-[#1e293b] border border-slate-800 rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="font-display font-bold text-lg uppercase text-white">Camp <span class="text-red-500">Calendar</span></h3>
+            <p class="text-xs text-slate-400">Tap any day to log or unlog a completed workout.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="calPrevBtn" type="button" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"></polyline></svg>
+            </button>
+            <span id="calMonthLabel" class="font-display font-bold text-base uppercase min-w-[125px] text-center">December 2026</span>
+            <button id="calNextBtn" type="button" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-bold uppercase text-slate-500">
+          <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+        </div>
+        <div id="calendarGrid" class="grid grid-cols-7 gap-1.5"></div>
+
+        <!-- Legend -->
+        <div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-300 bg-slate-900/60 border border-slate-800 rounded-xl px-3 py-2">
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Logged</span>
+          <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-sky-500/30 border border-sky-500/60"></span> Active Camp</span>
+          <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-amber-500/30 border border-amber-500/70"></span> Taper Phase</span>
+          <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-red-600/50 border border-red-400"></span> Fight Day</span>
+          <span class="flex items-center gap-1.5"><span class="px-1 rounded text-[8px] font-bold bg-sky-500/30 text-sky-300">GO</span> Start</span>
+          <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded ring-2 ring-red-500"></span> Today</span>
+        </div>
+      </div>
+
+      <!-- Training Plan, Pacing & Tapering Phases -->
+      <div class="bg-[#1e293b] border border-slate-800 rounded-2xl p-5 space-y-3">
+        <div>
+          <h3 class="font-display font-bold text-lg uppercase text-white">Training Plan, Pacing &amp; <span class="text-red-500">Tapering</span></h3>
+          <p class="text-xs text-slate-400">Editable phase notes saved automatically to your device.</p>
+        </div>
+        <div id="phasesContainer" class="space-y-3"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- PERSISTENT BOTTOM NAVIGATION BAR (5 TABS) -->
+  <nav class="fixed bottom-0 left-0 right-0 z-40 bg-[#0f172a]/95 backdrop-blur-md border-t border-slate-800">
+    <div class="max-w-3xl mx-auto px-2 py-2 flex items-center justify-around">
+      <button type="button" data-tab="timer" class="nav-tab-btn flex flex-col items-center gap-1 px-2.5 py-1 rounded-xl text-red-500 font-bold transition">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+        <span class="text-[10px] uppercase tracking-wider">Timer</span>
+      </button>
+      <button type="button" data-tab="routines" class="nav-tab-btn flex flex-col items-center gap-1 px-2.5 py-1 rounded-xl text-slate-400 font-semibold transition">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
+        <span class="text-[10px] uppercase tracking-wider">Routines</span>
+      </button>
+      <button type="button" data-tab="sc" class="nav-tab-btn flex flex-col items-center gap-1 px-2.5 py-1 rounded-xl text-slate-400 font-semibold transition">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6.5 6.5h11M6.5 17.5h11M4 10v4M20 10v4M7 8v8M17 8v8M7 12h10"/></svg>
+        <span class="text-[10px] uppercase tracking-wider">S&amp;C</span>
+      </button>
+      <button type="button" data-tab="challenges" class="nav-tab-btn flex flex-col items-center gap-1 px-2.5 py-1 rounded-xl text-slate-400 font-semibold transition">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+        <span class="text-[10px] uppercase tracking-wider">Challenges</span>
+      </button>
+      <button type="button" data-tab="camp" class="nav-tab-btn flex flex-col items-center gap-1 px-2.5 py-1 rounded-xl text-slate-400 font-semibold transition">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+        <span class="text-[10px] uppercase tracking-wider">Camp</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- MODAL: ADD / EDIT ROUTINE -->
+  <div id="routineModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#1e293b] border border-slate-700 rounded-2xl w-full max-w-md p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 id="routineModalTitle" class="font-display font-bold text-xl uppercase text-white">Add Routine</h3>
+        <button id="closeRoutineModalBtn" type="button" class="text-slate-400 hover:text-white p-1">✕</button>
+      </div>
+      <input type="hidden" id="editRoutineId" />
+      <div class="space-y-3">
+        <div>
+          <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Routine Name</label>
+          <input id="rNameInput" type="text" placeholder="e.g., Heavy Bag Conditioning" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-red-500" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Mode</label>
+          <select id="rModeInput" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-red-500">
+            <option value="rounds">Rounds</option>
+            <option value="continuous">Continuous</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Rounds</label>
+            <input id="rRoundsInput" type="number" min="1" max="50" value="3" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2 py-2 text-center text-sm text-white focus:outline-none focus:border-red-500" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Work (sec)</label>
+            <input id="rWorkSecInput" type="number" min="5" max="7200" value="180" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2 py-2 text-center text-sm text-white focus:outline-none focus:border-red-500" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Rest (sec)</label>
+            <input id="rRestSecInput" type="number" min="0" max="1800" value="60" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2 py-2 text-center text-sm text-white focus:outline-none focus:border-red-500" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Notes</label>
+          <textarea id="rNotesInput" rows="2" placeholder="Pacing or focus notes..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-red-500"></textarea>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-1">
+        <button id="cancelRoutineModalBtn" type="button" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-xs uppercase">Cancel</button>
+        <button id="saveRoutineBtn" type="button" class="px-5 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-xs uppercase">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD / EDIT S&C EXERCISE (TOTAL REPS ONLY) -->
+  <div id="scModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#1e293b] border border-slate-700 rounded-2xl w-full max-w-sm p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 id="scModalTitle" class="font-display font-bold text-xl uppercase text-white">Add Exercise</h3>
+        <button id="closeScModalBtn" type="button" class="text-slate-400 hover:text-white p-1">✕</button>
+      </div>
+      <input type="hidden" id="editScId" />
+      <div class="space-y-3">
+        <div>
+          <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Exercise Name</label>
+          <input id="scNameInput" type="text" placeholder="e.g., Jump Squats" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-red-500" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Target Total Reps</label>
+          <input id="scTargetInput" type="number" min="1" max="10000" value="100" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-red-500" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-1">
+        <button id="cancelScModalBtn" type="button" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-xs uppercase">Cancel</button>
+        <button id="saveScBtn" type="button" class="px-5 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-xs uppercase">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 hidden px-5 py-2.5 rounded-full bg-slate-800 border border-red-500/60 text-white text-xs sm:text-sm font-semibold shadow-2xl whitespace-nowrap">
+    Saved!
+  </div>
+
+  <!-- COMPLETE SELF-CONTAINED APPLICATION JAVASCRIPT -->
+  <script>
+    // =========================================================================
+    // 1. STORAGE KEYS & HELPERS
+    // =========================================================================
+    const STORE_KEYS = {
+      sound: 'vc_sound',
+      session: 'vc_session_sec',
+      routines: 'vc_routines_v2',
+      sc: 'vc_sc_v2',
+      chalPb: 'vc_chal_pb_v2',
+      calc: 'vc_calc_v2',
+      camp: 'vc_camp_v2',
+      cal: 'vc_cal_v2',
+      phases: 'vc_phases_v2'
+    };
+
+    function safeReadJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    function safeWriteJSON(key, val) {
+      try {
+        localStorage.setItem(key, JSON.stringify(val));
+      } catch (e) {}
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function formatTime(totalSec) {
+      const s = Math.max(0, Math.floor(totalSec));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return String(m).padStart(2, '0') + ':' + String(r).padStart(2, '0');
+    }
+
+    function formatHMS(totalSec) {
+      const s = Math.max(0, Math.floor(totalSec));
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      const r = s % 60;
+      return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':' + String(r).padStart(2, '0');
+    }
+
+    function toDateKey(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function getTodayKey() {
+      return toDateKey(new Date());
+    }
+
+    function parseLocalDate(key) {
+      if (!key || typeof key !== 'string') return new Date();
+      const parts = key.split('-').map(Number);
+      if (parts.length !== 3 || parts.some(isNaN)) return new Date();
+      return new Date(parts[0], parts[1] - 1, parts[2]);
+    }
+
+    function addDays(dateObj, days) {
+      const d = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+      d.setDate(d.getDate() + days);
+      return d;
+    }
+
+    function formatShortDate(dateObj) {
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      return `${months[dateObj.getMonth()]} ${dateObj.getDate()}, ${dateObj.getFullYear()}`;
+    }
+
+    let toastTimeout = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => el.classList.add('hidden'), 2200);
+    }
+
+    // =========================================================================
+    // 2. WEB AUDIO API (SYNTHESIZED BOXING BELL & 10s CLAPPER)
+    // =========================================================================
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function getAudioCtx() {
+      try {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      } catch (e) {}
+      return audioCtx;
+    }
+
+    function updateSoundUI() {
+      const onIcon = document.getElementById('soundIconOn');
+      const offIcon = document.getElementById('soundIconOff');
+      const lbl = document.getElementById('soundLabel');
+      if (soundEnabled) {
+        onIcon.classList.remove('hidden');
+        offIcon.classList.add('hidden');
+        lbl.textContent = 'Sound On';
+      } else {
+        onIcon.classList.add('hidden');
+        offIcon.classList.remove('hidden');
+        lbl.textContent = 'Muted';
+      }
+    }
+
+    function playSingleBellHit(ctx, startTime) {
+      const freqs = [587.33, 1174.66, 1760, 2349.32];
+      freqs.forEach((f, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = idx % 2 === 0 ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(f, startTime);
+        const peak = 0.25 / (idx + 1);
+        gain.gain.setValueAtTime(0.001, startTime);
+        gain.gain.exponentialRampToValueAtTime(peak, startTime + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0001, startTime + 1.4);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(startTime);
+        osc.stop(startTime + 1.45);
+      });
+    }
+
+    function playBoxingBell(strikes) {
+      if (!soundEnabled) return;
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const count = strikes || 1;
+        const now = ctx.currentTime;
+        for (let i = 0; i < count; i++) {
+          playSingleBellHit(ctx, now + i * 0.28);
+        }
+      } catch (e) {}
+    }
+
+    function playClapper() {
+      if (!soundEnabled) return;
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        // 3 sharp wood claps
+        [0, 0.14, 0.28].forEach(offset => {
+          const t = now + offset;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(950, t);
+          osc.frequency.exponentialRampToValueAtTime(280, t + 0.045);
+          gain.gain.setValueAtTime(0.001, t);
+          gain.gain.exponentialRampToValueAtTime(0.28, t + 0.005);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.07);
+        });
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // 3. TAB NAVIGATION
+    // =========================================================================
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+      const target = document.getElementById('tab-' + tabName);
+      if (target) target.classList.add('active');
+
+      document.querySelectorAll('.nav-tab-btn').forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        btn.classList.toggle('text-red-500', active);
+        btn.classList.toggle('font-bold', active);
+        btn.classList.toggle('text-slate-400', !active);
+        btn.classList.toggle('font-semibold', !active);
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // =========================================================================
+    // 4. GLOBAL SESSION STOPWATCH
+    // =========================================================================
+    let sessionSec = 0;
+    let sessionRunning = false;
+    let sessionInterval = null;
+
+    function updateSessionUI() {
+      document.getElementById('sessionDisplay').textContent = formatHMS(sessionSec);
+      const btn = document.getElementById('sessionStartPauseBtn');
+      const dot = document.getElementById('sessionDot');
+      if (sessionRunning) {
+        btn.textContent = 'Pause';
+        btn.className = 'px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-[11px] font-bold uppercase tracking-wider transition active:scale-95';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse';
+      } else {
+        btn.textContent = sessionSec > 0 ? 'Resume' : 'Start';
+        btn.className = 'px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold uppercase tracking-wider transition active:scale-95';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-slate-500';
+      }
+    }
+
+    // =========================================================================
+    // 5. TAB 1: ROUND / CONTINUOUS TIMER
+    // =========================================================================
+    const ARC_CIRCUMFERENCE = 615.75;
+    let timerMode = 'rounds'; // 'rounds' | 'continuous'
+    let timerState = 'idle'; // 'idle' | 'prep' | 'work' | 'rest' | 'done'
+    let timerRunning = false;
+    let timerInterval = null;
+    let currentRound = 1;
+    let totalRounds = 3;
+    let remainingSec = 180;
+    let phaseTotalSec = 180;
+    let clapperFired = false;
+
+    function getTimerSettings() {
+const workMin = Math.max(0, parseInt(document.getElementById('workMinInput').value, 10) || 0);
+      const workSecPart = Math.max(0, Math.min(59, parseInt(document.getElementById('workSecInput').value, 10) || 0));
+      const workSec = Math.max(5, workMin * 60 + workSecPart);
+
+      const restMin = Math.max(0, parseInt(document.getElementById('restMinInput').value, 10) || 0);
+      const restSecPart = Math.max(0, Math.min(59, parseInt(document.getElementById('restSecInput').value, 10) || 0));
+      const restSec = Math.max(0, restMin * 60 + restSecPart);
+
+      const rounds = Math.max(1, Math.min(50, parseInt(document.getElementById('roundsInput').value, 10) || 3));
+      const prepSec = parseInt(document.getElementById('prepDelaySelect').value, 10) || 0;
+      return { workSec, restSec, rounds, prepSec };
+    }
+
+    function setTimerMode(mode) {
+      timerMode = mode;
+      const rBtn = document.getElementById('modeRoundsBtn');
+      const cBtn = document.getElementById('modeContinuousBtn');
+      const restWrap = document.getElementById('restSettingWrap');
+      const roundsWrap = document.getElementById('roundsSettingWrap');
+
+      if (mode === 'rounds') {
+        rBtn.className = 'px-4 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider bg-red-600 text-white transition';
+        cBtn.className = 'px-4 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider text-slate-400 hover:text-white transition';
+        restWrap.classList.remove('opacity-40', 'pointer-events-none');
+        roundsWrap.classList.remove('opacity-40', 'pointer-events-none');
+      } else {
+        cBtn.className = 'px-4 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider bg-red-600 text-white transition';
+        rBtn.className = 'px-4 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider text-slate-400 hover:text-white transition';
+        restWrap.classList.add('opacity-40', 'pointer-events-none');
+        roundsWrap.classList.add('opacity-40', 'pointer-events-none');
+      }
+      resetTimer();
+    }
+
+    function updateTimerUI() {
+      const card = document.getElementById('timerCard');
+      const badge = document.getElementById('timerStatusBadge');
+      const arc = document.getElementById('timerArcProgress');
+      const display = document.getElementById('timerDisplay');
+      const roundInd = document.getElementById('roundIndicator');
+      const playBtn = document.getElementById('timerPlayPauseBtn');
+
+      display.textContent = formatTime(remainingSec);
+      const frac = phaseTotalSec > 0 ? Math.max(0, Math.min(1, remainingSec / phaseTotalSec)) : 0;
+      arc.setAttribute('stroke-dashoffset', String(ARC_CIRCUMFERENCE * (1 - frac)));
+
+      roundInd.textContent = timerMode === 'continuous'
+        ? 'Continuous Mode'
+        : `Round ${currentRound} of ${totalRounds}`;
+
+      card.classList.remove('glow-idle', 'glow-prep', 'glow-work', 'glow-warn', 'glow-rest');
+
+      if (timerState === 'prep') {
+        card.classList.add('glow-prep');
+        arc.setAttribute('stroke', '#38bdf8');
+        badge.textContent = 'PREP';
+        badge.className = 'px-3 py-0.5 rounded-full text-[11px] font-extrabold uppercase tracking-widest bg-sky-500/20 text-sky-300 border border-sky-500/40 mb-2';
+      } else if (timerState === 'work') {
+        const isWarn = remainingSec <= 10 && remainingSec > 0;
+        card.classList.add(isWarn ? 'glow-warn' : 'glow-work');
+        arc.setAttribute('stroke', isWarn ? '#f59e0b' : '#10b981');
+        badge.textContent = isWarn ? 'LAST 10S' : 'WORK';
+        badge.className = isWarn
+          ? 'px-3 py-0.5 rounded-full text-[11px] font-extrabold uppercase tracking-widest bg-amber-500/20 text-amber-300 border border-amber-500/40 mb-2'
+          : 'px-3 py-0.5 rounded-full text-[11px] font-extrabold uppercase tracking-widest bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 mb-2';
+      } else if (timerState === 'rest') {
+        card.classList.add('glow-rest');
+        arc.setAttribute('stroke', '#ef4444');
+        badge.textContent = 'REST';
+        badge.className = 'px-3 py-0.5 rounded-full text-[11px] font-extrabold uppercase tracking-widest bg-red-500/20 text-red-400 border border-red-500/40 mb-2';
+      } else if (timerState === 'done') {
+        card.classList.add('glow-work');
+        arc.setAttribute('stroke', '#10b981');
+        badge.textContent = 'DONE';
+        badge.className = 'px-3 py-0.5 rounded-full text-[11px] font-extrabold uppercase tracking-widest bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 mb-2';
+      } else {
+        card.classList.add('glow-idle');
+        arc.setAttribute('stroke', '#ef4444');
+        badge.textContent = 'READY';
+        badge.className = 'px-3 py-0.5 rounded-full text-[11px] font-extrabold uppercase tracking-widest bg-slate-800 text-slate-300 border border-slate-700 mb-2';
+      }
+
+      if (timerRunning) {
+        playBtn.textContent = 'Pause';
+        playBtn.className = 'py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold uppercase text-sm tracking-wider shadow-lg active:scale-95 transition';
+      } else {
+        playBtn.textContent = (timerState === 'idle' || timerState === 'done') ? 'Start' : 'Resume';
+        playBtn.className = 'py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold uppercase text-sm tracking-wider shadow-lg shadow-emerald-900/40 active:scale-95 transition';
+      }
+    }
+
+    function resetTimer() {
+      clearInterval(timerInterval);
+      timerRunning = false;
+      timerState = 'idle';
+      clapperFired = false;
+      const s = getTimerSettings();
+      currentRound = 1;
+      totalRounds = timerMode === 'continuous' ? 1 : s.rounds;
+      phaseTotalSec = s.workSec;
+      remainingSec = s.workSec;
+      updateTimerUI();
+    }
+
+    function advanceTimerPhase() {
+      const s = getTimerSettings();
+      clapperFired = false;
+      if (timerState === 'prep') {
+        timerState = 'work';
+        phaseTotalSec = s.workSec;
+        remainingSec = s.workSec;
+        playBoxingBell(1);
+      } else if (timerState === 'work') {
+        if (timerMode === 'continuous' || currentRound >= totalRounds) {
+          clearInterval(timerInterval);
+          timerRunning = false;
+          timerState = 'done';
+          remainingSec = 0;
+          playBoxingBell(3);
+          showToast('Session Complete!');
+        } else if (s.restSec > 0) {
+          timerState = 'rest';
+          phaseTotalSec = s.restSec;
+          remainingSec = s.restSec;
+          playBoxingBell(2);
+        } else {
+          currentRound++;
+          phaseTotalSec = s.workSec;
+          remainingSec = s.workSec;
+          playBoxingBell(1);
+        }
+      } else if (timerState === 'rest') {
+        currentRound++;
+        timerState = 'work';
+        phaseTotalSec = s.workSec;
+        remainingSec = s.workSec;
+        playBoxingBell(1);
+      }
+      updateTimerUI();
+    }
+
+    function tickTimer() {
+      if (remainingSec > 0) {
+        remainingSec--;
+        if (timerState === 'work' && remainingSec === 10 && !clapperFired) {
+          clapperFired = true;
+          playClapper();
+        }
+        updateTimerUI();
+      } else {
+        advanceTimerPhase();
+      }
+    }
+
+    function loadConfigToTimer(title, mode, rounds, workSec, restSec) {
+      document.getElementById('workMinInput').value = Math.floor(workSec / 60);
+      document.getElementById('workSecInput').value = workSec % 60;
+      document.getElementById('restMinInput').value = Math.floor(restSec / 60);
+      document.getElementById('restSecInput').value = restSec % 60;
+      document.getElementById('roundsInput').value = rounds;
+      setTimerMode(mode);
+      document.getElementById('loadedRoutineName').textContent = title;
+      document.getElementById('loadedRoutineBanner').classList.remove('hidden');
+      switchTab('timer');
+      showToast('Loaded: ' + title);
+    }
+
+    // =========================================================================
+    // 6. TAB 2: ROUTINES (FULL CRUD)
+    // =========================================================================
+    const DEFAULT_ROUTINES = [
+      { id: 'rt_shadow', name: 'Shadowboxing Technical', mode: 'rounds', rounds: 4, workSec: 180, restSec: 60, notes: 'Focus on crisp footwork, head movement, and clean guard return.' },
+      { id: 'rt_bag', name: 'Heavy Bag Conditioning', mode: 'rounds', rounds: 6, workSec: 180, restSec: 60, notes: 'Steady output first 2 minutes, pick up volume last 60 seconds.' },
+      { id: 'rt_footwork', name: 'Footwork & Slip Drill', mode: 'rounds', rounds: 4, workSec: 120, restSec: 45, notes: 'Stay on the balls of your feet, pivot off angles after every move.' },
+      { id: 'rt_burnout', name: 'Burnout Finisher', mode: 'continuous', rounds: 1, workSec: 300, restSec: 0, notes: '5 minutes nonstop straight shots and high pace to finish camp.' }
+    ];
+    let routines = [];
+
+    function renderRoutines() {
+      const list = document.getElementById('routinesList');
+      if (!routines.length) {
+        list.innerHTML = '<div class="bg-[#1e293b] border border-slate-800 rounded-2xl p-6 text-center text-sm text-slate-400">No routines yet. Tap + Add to create one.</div>';
+        return;
+      }
+      list.innerHTML = routines.map(r => {
+        const meta = r.mode === 'continuous'
+          ? `Continuous • ${formatTime(r.workSec)}`
+          : `${r.rounds} Rds × ${formatTime(r.workSec)} / ${formatTime(r.restSec)} rest`;
+        return `
+          <div class="bg-[#1e293b] border border-slate-800 rounded-2xl p-4 space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <h3 class="font-display font-bold text-lg uppercase text-white leading-tight truncate">${escapeHtml(r.name)}</h3>
+                <p class="text-xs font-semibold text-red-400 mt-0.5">${escapeHtml(meta)}</p>
+                ${r.notes ? `<p class="text-xs text-slate-400 mt-1">${escapeHtml(r.notes)}</p>` : ''}
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" data-action="edit" data-id="${r.id}" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold uppercase text-slate-200">Edit</button>
+                <button type="button" data-action="delete" data-id="${r.id}" class="px-2.5 py-1.5 rounded-lg bg-red-950/60 hover:bg-red-900/60 border border-red-500/40 text-[10px] font-bold uppercase text-red-300">Del</button>
+              </div>
+            </div>
+            <button type="button" data-action="load" data-id="${r.id}" class="w-full py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold uppercase text-xs tracking-wider transition active:scale-95">
+              Load to Timer
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openRoutineModal(item) {
+      document.getElementById('routineModalTitle').textContent = item ? 'Edit Routine' : 'Add Routine';
+      document.getElementById('editRoutineId').value = item ? item.id : '';
+      document.getElementById('rNameInput').value = item ? item.name : '';
+      document.getElementById('rModeInput').value = item ? item.mode : 'rounds';
+      document.getElementById('rRoundsInput').value = item ? item.rounds : 3;
+      document.getElementById('rWorkSecInput').value = item ? item.workSec : 180;
+      document.getElementById('rRestSecInput').value = item ? item.restSec : 60;
+      document.getElementById('rNotesInput').value = item ? (item.notes || '') : '';
+      document.getElementById('routineModal').classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // 7. TAB 3: S&C (TOTAL REPS ONLY — NO SETS)
+    // =========================================================================
+    const DEFAULT_SC = [
+      { id: 'sc_pull', name: 'Pull-ups', done: 0, target: 50 },
+      { id: 'sc_push', name: 'Push-ups', done: 0, target: 150 },
+      { id: 'sc_squat', name: 'Squats', done: 0, target: 200 },
+      { id: 'sc_dips', name: 'Dips', done: 0, target: 100 },
+      { id: 'sc_core', name: 'Core Exercises', done: 0, target: 200 },
+      { id: 'sc_neck', name: 'Neck Training', done: 0, target: 100 }
+    ];
+let scItems = [];
+
+    function renderScList() {
+      const list = document.getElementById('scList');
+      list.innerHTML = scItems.map(item => {
+        const pct = item.target > 0 ? Math.min(100, Math.round((item.done / item.target) * 100)) : 0;
+        return `
+          <div class="bg-[#1e293b] border border-slate-800 rounded-2xl p-4 space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <h3 class="font-display font-bold text-lg uppercase text-white truncate">${escapeHtml(item.name)}</h3>
+                <div class="text-xs font-semibold text-slate-400">
+                  <span class="text-white font-bold">${item.done}</span> / ${item.target} reps (${pct}%)
+                </div>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" data-sc-action="edit" data-id="${item.id}" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold uppercase text-slate-300">Edit</button>
+                <button type="button" data-sc-action="delete" data-id="${item.id}" class="px-2 py-1 rounded-lg bg-red-950/60 hover:bg-red-900/60 border border-red-500/40 text-[10px] font-bold uppercase text-red-300">Del</button>
+              </div>
+            </div>
+            <div class="w-full h-2.5 bg-slate-900 rounded-full overflow-hidden border border-slate-700/70">
+              <div class="h-full transition-all duration-200 ${pct >= 100 ? 'bg-emerald-500' : 'bg-red-500'}" style="width: ${pct}%"></div>
+            </div>
+            <div class="grid grid-cols-4 gap-1.5">
+              <button type="button" data-sc-delta="-1" data-id="${item.id}" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold active:scale-95">−1</button>
+              <button type="button" data-sc-delta="1" data-id="${item.id}" class="py-2 rounded-xl bg-slate-800 hover:bg-emerald-600 border border-slate-700 text-white text-xs font-bold active:scale-95">+1</button>
+              <button type="button" data-sc-delta="5" data-id="${item.id}" class="py-2 rounded-xl bg-slate-800 hover:bg-emerald-600 border border-slate-700 text-white text-xs font-bold active:scale-95">+5</button>
+              <button type="button" data-sc-delta="10" data-id="${item.id}" class="py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold active:scale-95">+10</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openScModal(item) {
+      document.getElementById('scModalTitle').textContent = item ? 'Edit Exercise' : 'Add Exercise';
+      document.getElementById('editScId').value = item ? item.id : '';
+      document.getElementById('scNameInput').value = item ? item.name : '';
+      document.getElementById('scTargetInput').value = item ? item.target : 100;
+      document.getElementById('scModal').classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // 8. TAB 4: CHALLENGES (SPARRING ROUNDS & BAG CHALLENGES — NO TAP COUNTER)
+    // =========================================================================
+    const CHALLENGES = [
+      // --- SPARRING ROUNDS ---
+      { id: 'sp_4', category: 'sparring', title: '4-Round Technical Sparring', desc: '4 × 3:00 work / 1:00 rest — crisp timing & distance.', tag: 'Sparring', allowPb: false, timer: { mode: 'rounds', rounds: 4, workSec: 180, restSec: 60 } },
+      { id: 'sp_6', category: 'sparring', title: '6-Round Camp Sparring', desc: '6 × 3:00 work / 1:00 rest — steady mid-camp pace.', tag: 'Sparring', allowPb: false, timer: { mode: 'rounds', rounds: 6, workSec: 180, restSec: 60 } },
+      { id: 'sp_8', category: 'sparring', title: '8-Round Hard Sparring', desc: '8 × 3:00 work / 1:00 rest — high-intensity rounds.', tag: 'Sparring', allowPb: false, timer: { mode: 'rounds', rounds: 8, workSec: 180, restSec: 60 } },
+      { id: 'sp_10', category: 'sparring', title: '10-Round Championship Prep', desc: '10 × 3:00 work / 1:00 rest — deep-water conditioning.', tag: 'Sparring', allowPb: false, timer: { mode: 'rounds', rounds: 10, workSec: 180, restSec: 60 } },
+      // --- BAG & ENDURANCE CHALLENGES ---
+      { id: 'c_1hr_max', category: 'challenge', title: 'Most Punches in 1 Hour', desc: '60:00 continuous — log your final punch count as PB.', tag: '1-Hr Max', allowPb: true, timer: { mode: 'continuous', rounds: 1, workSec: 3600, restSec: 0 } },
+      { id: 'c_jab', category: 'challenge', title: 'Jab Challenge (3-Min Jab Mastery)', desc: '3:00 jab-only speed, snap & double-jab control.', tag: 'Jab Only', allowPb: true, timer: { mode: 'continuous', rounds: 1, workSec: 180, restSec: 0 } },
+      { id: 'c_jab_rds', category: 'challenge', title: 'Jab-Only Rounds (3 × 3:00)', desc: '3 × 3:00 work / 0:45 rest — strict lead-hand work.', tag: 'Jab Only', allowPb: false, timer: { mode: 'rounds', rounds: 3, workSec: 180, restSec: 45 } },
+      { id: 'c_pro12', category: 'challenge', title: '12-Round Pro Championship', desc: '12 × 3:00 work / 1:00 rest championship distance.', tag: 'Pro Fight', allowPb: false, timer: { mode: 'rounds', rounds: 12, workSec: 180, restSec: 60 } },
+      { id: 'c_old15', category: 'challenge', title: '15-Round Old School Championship', desc: '15 × 3:00 work / 1:00 rest classic distance.', tag: 'Old School', allowPb: false, timer: { mode: 'rounds', rounds: 15, workSec: 180, restSec: 60 } },
+      { id: 'c_tabata', category: 'challenge', title: 'Tabata Heavy Bag Burnout', desc: '8 × 0:20 work / 0:10 rest all-out bursts.', tag: 'Tabata', allowPb: false, timer: { mode: 'rounds', rounds: 8, workSec: 20, restSec: 10 } },
+      { id: 'c_5m', category: 'challenge', title: '5-Minute Nonstop Power Shots', desc: '5:00 continuous heavy shots.', tag: 'Power', allowPb: false, timer: { mode: 'continuous', rounds: 1, workSec: 300, restSec: 0 } },
+      { id: 'c_20m', category: 'challenge', title: '20-Minute Roadwork / Jump Rope', desc: '20:00 continuous cardio.', tag: 'Cardio', allowPb: false, timer: { mode: 'continuous', rounds: 1, workSec: 1200, restSec: 0 } }
+    ];
+
+    let activeChallenge = CHALLENGES[0];
+    let chalFilter = 'all';
+    let chalPbs = {};
+    let chalElapsedSec = 0;
+    let chalRunning = false;
+    let chalInterval = null;
+
+    function updateChallengeUI() {
+      document.getElementById('chalTagBadge').textContent = activeChallenge.tag;
+      const pb = chalPbs[activeChallenge.id] || 0;
+      const pbBadge = document.getElementById('chalPbBadge');
+      const pbBox = document.getElementById('chalPbEntryBox');
+
+      if (activeChallenge.allowPb) {
+        pbBadge.classList.remove('hidden');
+        pbBadge.textContent = 'PB: ' + pb.toLocaleString();
+        pbBox.classList.remove('hidden');
+      } else {
+        pbBadge.classList.add('hidden');
+        pbBox.classList.add('hidden');
+      }
+
+      document.getElementById('chalTitleDisplay').textContent = activeChallenge.title;
+      document.getElementById('chalDescDisplay').textContent = activeChallenge.desc;
+      document.getElementById('chalElapsedDisplay').textContent = formatTime(chalElapsedSec);
+      document.getElementById('chalStartPauseBtn').textContent = chalRunning ? 'Pause Clock' : (chalElapsedSec > 0 ? 'Resume Clock' : 'Start Clock');
+      document.getElementById('chalLoadToTimerBtn').classList.toggle('hidden', !activeChallenge.timer);
+    }
+
+    function renderChallengesGrid() {
+      const grid = document.getElementById('challengesGrid');
+      const filtered = CHALLENGES.filter(c => chalFilter === 'all' || c.category === chalFilter);
+
+      grid.innerHTML = filtered.map(c => {
+        const isActive = activeChallenge.id === c.id;
+        const pb = chalPbs[c.id] || 0;
+        const isSparring = c.category === 'sparring';
+        return `
+          <div class="p-4 rounded-2xl border transition flex flex-col justify-between gap-3 ${isActive ? 'bg-red-950/30 border-red-500/70' : 'bg-[#1e293b] border-slate-800 hover:border-slate-600'}">
+            <button type="button" data-chal-id="${c.id}" class="text-left w-full">
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <span class="px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wider border ${isSparring ? 'bg-sky-500/15 border-sky-500/40 text-sky-300' : 'bg-slate-900 border-slate-700 text-slate-300'}">${escapeHtml(c.tag)}</span>
+                ${c.allowPb && pb > 0 ? '<span class="text-[10px] font-bold text-amber-400">PB: ' + pb.toLocaleString() + '</span>' : ''}
+              </div>
+              <h4 class="font-display font-bold text-base uppercase text-white leading-tight">${escapeHtml(c.title)}</h4>
+              <p class="text-[11px] text-slate-400 mt-1">${escapeHtml(c.desc)}</p>
+            </button>
+            ${c.timer ? `
+              <button type="button" data-chal-load="${c.id}" class="w-full py-2 rounded-xl bg-slate-800 hover:bg-red-600 border border-slate-700 hover:border-red-500 text-slate-200 hover:text-white font-bold uppercase text-[11px] tracking-wider transition active:scale-95">
+                Load to Timer
+              </button>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 9. TAB 5: CAMP (MACROS + TIMELINE + CALENDAR + TAPERING)
+    // =========================================================================
+    let campConfig = { weeks: 6, startDate: '2026-12-18' };
+    let calLogs = {};
+    let calYear = 2026;
+    let calMonth = 11; // December (0-indexed)
+    let phaseNotes = {};
+
+    const DEFAULT_PHASES = [
+      { id: 'p_base', title: 'Base / Conditioning', badge: 'Build Engine', color: 'sky', defaultNote: 'Steady roadwork, high-volume bag work, and technical fundamentals.' },
+      { id: 'p_peak', title: 'Specific / Sparring', badge: 'High Intensity', color: 'red', defaultNote: 'Fight-pace sparring rounds, explosive power bursts, and strict nutrition.' },
+      { id: 'p_taper', title: 'Tapering / Fight Week', badge: 'Recover & Sharp', color: 'amber', defaultNote: 'Drop volume 40–50%, stay sharp, sleep well, and manage weight smoothly.' }
+    ];
+
+    function runMacroCalculator() {
+      const age = Math.max(12, parseFloat(document.getElementById('calcAge').value) || 24);
+      const height = Math.max(120, parseFloat(document.getElementById('calcHeight').value) || 170);
+      const cw = Math.max(35, parseFloat(document.getElementById('calcCurrentWeight').value) || 65);
+      const gw = Math.max(35, parseFloat(document.getElementById('calcGoalWeight').value) || 61);
+      const activity = parseFloat(document.getElementById('calcActivity').value) || 1.55;
+
+      safeWriteJSON(STORE_KEYS.calc, { age, height, cw, gw, activity });
+
+      // Mifflin-St Jeor (baseline male)
+      const bmr = Math.round((10 * cw) + (6.25 * height) - (5 * age) + 5);
+      const tdee = Math.round(bmr * activity);
+      const diff = gw - cw;
+      let targetCal = tdee;
+      if (diff < -0.2) targetCal = Math.max(1200, tdee - 500);
+      else if (diff > 0.2) targetCal = tdee + 350;
+
+      const protein = Math.round(cw * 2.0);
+      const fats = Math.round((targetCal * 0.25) / 9);
+      const carbs = Math.max(0, Math.round((targetCal - (protein * 4) - (fats * 9)) / 4));
+
+      document.getElementById('resBmr').textContent = bmr.toLocaleString();
+      document.getElementById('resTdee').textContent = tdee.toLocaleString();
+      document.getElementById('resCalories').textContent = targetCal.toLocaleString();
+      document.getElementById('resProtein').textContent = protein;
+      document.getElementById('resCarbs').textContent = carbs;
+      document.getElementById('resFats').textContent = fats;
+      document.getElementById('resWeightDiff').textContent = (diff > 0 ? '+' : '') + diff.toFixed(1) + ' kg';
+    }
+
+    function getCampTimeline() {
+      const start = parseLocalDate(campConfig.startDate);
+      const totalDays = campConfig.weeks * 7;
+      const end = addDays(start, totalDays);
+      // Taper phase = last 2 weeks (or ~25% for very short camps)
+      const taperDays = campConfig.weeks <= 2 ? Math.max(3, Math.floor(totalDays * 0.25)) : 14;
+      const taperStart = addDays(end, -taperDays);
+      return { start, end, totalDays, taperStart, taperDays };
+    }
+
+    function updateCampTimeline() {
+      campConfig.weeks = Math.max(1, Math.min(52, parseInt(document.getElementById('campWeeksInput').value, 10) || 6));
+      campConfig.startDate = document.getElementById('campStartDateInput').value || getTodayKey();
+      safeWriteJSON(STORE_KEYS.camp, campConfig);
+
+      const { start, end, totalDays, taperDays } = getCampTimeline();
+      const today = parseLocalDate(getTodayKey());
+      const msPerDay = 86400000;
+      const daysElapsed = Math.floor((today - start) / msPerDay);
+      const daysLeft = Math.ceil((end - today) / msPerDay);
+
+      document.getElementById('campEndDateDisplay').textContent = formatShortDate(end);
+
+      const cw = parseFloat(document.getElementById('calcCurrentWeight').value) || 0;
+      const gw = parseFloat(document.getElementById('calcGoalWeight').value) || cw;
+      const diff = gw - cw;
+      const weeklyRate = campConfig.weeks > 0 ? diff / campConfig.weeks : 0;
+      const paceEl = document.getElementById('campWeightPaceDisplay');
+      if (Math.abs(diff) < 0.05) {
+        paceEl.textContent = '0.0 kg/wk';
+        paceEl.className = 'font-clock text-xl sm:text-2xl font-bold text-emerald-400 mt-0.5';
+      } else {
+        paceEl.textContent = (weeklyRate > 0 ? '+' : '') + weeklyRate.toFixed(2) + ' kg/wk';
+        paceEl.className = Math.abs(weeklyRate) > 1
+          ? 'font-clock text-xl sm:text-2xl font-bold text-red-400 mt-0.5'
+          : 'font-clock text-xl sm:text-2xl font-bold text-amber-400 mt-0.5';
+      }
+
+      const badge = document.getElementById('campStatusBadge');
+      const weekEl = document.getElementById('campCurrentWeekDisplay');
+      const daysLeftEl = document.getElementById('campDaysLeftDisplay');
+      let pct = 0;
+
+      if (daysElapsed < 0) {
+        badge.textContent = 'PRE-CAMP';
+        badge.className = 'px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-sky-500/20 text-sky-300 border border-sky-500/40';
+        weekEl.textContent = 'Week 0 of ' + campConfig.weeks;
+        daysLeftEl.textContent = daysLeft + 'd';
+        pct = 0;
+      } else if (daysLeft <= 0) {
+        badge.textContent = 'COMPLETE';
+        badge.className = 'px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+        weekEl.textContent = 'Week ' + campConfig.weeks + ' of ' + campConfig.weeks;
+        daysLeftEl.textContent = '0d';
+        pct = 100;
+      } else {
+        const curWeek = Math.min(campConfig.weeks, Math.floor(daysElapsed / 7) + 1);
+        pct = Math.min(100, Math.max(0, Math.round((daysElapsed / totalDays) * 100)));
+        if (daysLeft <= 7) {
+          badge.textContent = 'FIGHT WEEK';
+          badge.className = 'px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-red-600/30 text-red-300 border border-red-500/60';
+        } else if (daysLeft <= taperDays) {
+          badge.textContent = 'TAPER';
+          badge.className = 'px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/40';
+        } else {
+          badge.textContent = 'IN CAMP';
+          badge.className = 'px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-red-500/20 text-red-400 border border-red-500/40';
+        }
+        weekEl.textContent = 'Week ' + curWeek + ' of ' + campConfig.weeks;
+        daysLeftEl.textContent = daysLeft + 'd';
+      }
+
+      document.getElementById('campProgressBar').style.width = pct + '%';
+      document.getElementById('campProgressPctText').textContent = pct + '%';
+      renderCalendar();
+    }
+
+    function renderCalendar() {
+      const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+      document.getElementById('calMonthLabel').textContent = months[calMonth] + ' ' + calYear;
+
+      const firstDay = new Date(calYear, calMonth, 1).getDay();
+      const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+      const todayKey = getTodayKey();
+      const { start, end, taperStart } = getCampTimeline();
+      const startKey = toDateKey(start);
+      const endKey = toDateKey(end);
+      const taperStartKey = toDateKey(taperStart);
+
+      let html = '';
+      for (let i = 0; i < firstDay; i++) {
+        html += '<div class="h-11 sm:h-12 rounded-xl bg-slate-900/30"></div>';
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const key = calYear + '-' + String(calMonth + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+        const logged = !!calLogs[key];
+        const isToday = key === todayKey;
+        const isStart = key === startKey;
+        const isFight = key === endKey;
+        const isTaper = key >= taperStartKey && key < endKey;
+        const isCamp = key >= startKey && key < taperStartKey;
+
+        let cls = 'border-slate-800 bg-slate-900/70 hover:border-slate-600';
+        let badge = '';
+        if (isFight) {
+          cls = 'border-red-400 bg-red-600/40 hover:bg-red-600/50';
+          badge = '<span class="absolute top-0.5 right-1 text-[7px] font-extrabold text-red-200">END</span>';
+        } else if (isTaper) {
+          cls = 'border-amber-500/70 bg-amber-500/20 hover:bg-amber-500/30';
+        } else if (isCamp) {
+          cls = 'border-sky-500/40 bg-sky-500/15 hover:bg-sky-500/25';
+        }
+        if (isStart && !isFight) {
+          badge = '<span class="absolute top-0.5 right-1 text-[7px] font-extrabold text-sky-300">GO</span>';
+        }
+        if (isToday) cls += ' ring-2 ring-red-500';
+
+        html += `
+          <button type="button" data-cal-key="${key}" class="h-11 sm:h-12 rounded-xl border flex flex-col items-center justify-center relative transition active:scale-95 ${cls}">
+            ${badge}
+            <span class="text-xs font-bold ${isToday ? 'text-white' : 'text-slate-200'}">${day}</span>
+            ${logged ? '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 mt-0.5"></span>' : '<span class="w-1.5 h-1.5 mt-0.5"></span>'}
+          </button>
+        `;
+      }
+
+      document.getElementById('calendarGrid').innerHTML = html;
+    }
+
+    function renderPhases() {
+      const container = document.getElementById('phasesContainer');
+      const borderMap = { sky: 'border-sky-500/40', red: 'border-red-500/40', amber: 'border-amber-500/40' };
+      const badgeMap = { sky: 'bg-sky-500/20 text-sky-300', red: 'bg-red-500/20 text-red-400', amber: 'bg-amber-500/20 text-amber-300' };
+
+      container.innerHTML = DEFAULT_PHASES.map(p => {
+        const note = phaseNotes[p.id] !== undefined ? phaseNotes[p.id] : p.defaultNote;
+        return `
+          <div class="bg-slate-900/70 border ${borderMap[p.color]} rounded-xl p-4 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <h4 class="font-display font-bold text-base uppercase text-white">${escapeHtml(p.title)}</h4>
+              <span class="px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wider ${badgeMap[p.color]}">${escapeHtml(p.badge)}</span>
+            </div>
+            <textarea data-phase-id="${p.id}" rows="2" class="phase-note-input w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-red-500">${escapeHtml(note)}</textarea>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 10. INITIALIZATION & EVENT WIRING (DOMContentLoaded)
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      // Load persisted state
+      soundEnabled = localStorage.getItem(STORE_KEYS.sound) !== 'false';
+      updateSoundUI();
+
+      sessionSec = parseInt(localStorage.getItem(STORE_KEYS.session) || '0', 10) || 0;
+      updateSessionUI();
+
+      routines = safeReadJSON(STORE_KEYS.routines, null);
+      if (!Array.isArray(routines) || routines.length === 0) {
+        routines = DEFAULT_ROUTINES.map(r => Object.assign({}, r));
+      }
+      renderRoutines();
+
+      scItems = safeReadJSON(STORE_KEYS.sc, null);
+      if (!Array.isArray(scItems) || scItems.length === 0) {
+        scItems = DEFAULT_SC.map(x => Object.assign({}, x));
+      }
+      renderScList();
+
+      chalPbs = safeReadJSON(STORE_KEYS.chalPb, {});
+      updateChallengeUI();
+      renderChallengesGrid();
+
+      const savedCalc = safeReadJSON(STORE_KEYS.calc, null);
+      if (savedCalc) {
+        document.getElementById('calcAge').value = savedCalc.age || 24;
+        document.getElementById('calcHeight').value = savedCalc.height || 170;
+        document.getElementById('calcCurrentWeight').value = savedCalc.cw || 65;
+        document.getElementById('calcGoalWeight').value = savedCalc.gw || 61;
+        document.getElementById('calcActivity').value = savedCalc.activity || '1.55';
+      }
+      runMacroCalculator();
+
+      const savedCamp = safeReadJSON(STORE_KEYS.camp, null);
+      if (savedCamp) {
+        campConfig.weeks = Math.max(1, parseInt(savedCamp.weeks, 10) || 6);
+        campConfig.startDate = savedCamp.startDate || '2026-12-18';
+      }
+      document.getElementById('campWeeksInput').value = campConfig.weeks;
+      document.getElementById('campStartDateInput').value = campConfig.startDate;
+
+      calLogs = safeReadJSON(STORE_KEYS.cal, {});
+      const todayDate = new Date();
+      calYear = todayDate.getFullYear();
+      calMonth = todayDate.getMonth();
+
+      phaseNotes = safeReadJSON(STORE_KEYS.phases, {});
+      renderPhases();
+      updateCampTimeline();
+      resetTimer();
+
+      // --- Wire Bottom Nav ---
+      document.querySelectorAll('.nav-tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      // --- Wire Sound Toggle ---
+      document.getElementById('headerSoundToggle').addEventListener('click', () => {
+        soundEnabled = !soundEnabled;
+        try { localStorage.setItem(STORE_KEYS.sound, String(soundEnabled)); } catch (e) {}
+        updateSoundUI();
+        showToast(soundEnabled ? 'Sound ON' : 'Sound Muted');
+      });
+
+      document.getElementById('testSoundBtn').addEventListener('click', () => {
+        playBoxingBell(1);
+        setTimeout(playClapper, 700);
+        showToast('Testing Bell & Clapper');
+      });
+
+      // --- Wire Global Session Stopwatch ---
+      document.getElementById('sessionStartPauseBtn').addEventListener('click', () => {
+        if (sessionRunning) {
+          clearInterval(sessionInterval);
+          sessionRunning = false;
+          try { localStorage.setItem(STORE_KEYS.session, String(sessionSec)); } catch (e) {}
+        } else {
+          sessionRunning = true;
+          sessionInterval = setInterval(() => {
+            sessionSec++;
+            if (sessionSec % 5 === 0) {
+              try { localStorage.setItem(STORE_KEYS.session, String(sessionSec)); } catch (e) {}
+            }
+            updateSessionUI();
+          }, 1000);
+        }
+        updateSessionUI();
+      });
+
+      document.getElementById('sessionResetBtn').addEventListener('click', () => {
+        clearInterval(sessionInterval);
+        sessionRunning = false;
+        sessionSec = 0;
+        try { localStorage.setItem(STORE_KEYS.session, '0'); } catch (e) {}
+        updateSessionUI();
+        showToast('Session reset');
+      });
+
+      // --- Wire Timer Controls ---
+      document.getElementById('modeRoundsBtn').addEventListener('click', () => setTimerMode('rounds'));
+      document.getElementById('modeContinuousBtn').addEventListener('click', () => setTimerMode('continuous'));
+      document.getElementById('timerResetBtn').addEventListener('click', resetTimer);
+      document.getElementById('timerSkipBtn').addEventListener('click', () => {
+        if (timerState !== 'idle' && timerState !== 'done') advanceTimerPhase();
+      });
+
+      document.getElementById('timerPlayPauseBtn').addEventListener('click', () => {
+        getAudioCtx();
+        if (timerRunning) {
+          clearInterval(timerInterval);
+          timerRunning = false;
+          updateTimerUI();
+        } else {
+          const s = getTimerSettings();
+          if (timerState === 'idle' || timerState === 'done') {
+            currentRound = 1;
+            totalRounds = timerMode === 'continuous' ? 1 : s.rounds;
+            clapperFired = false;
+            if (s.prepSec > 0) {
+              timerState = 'prep';
+              phaseTotalSec = s.prepSec;
+              remainingSec = s.prepSec;
+            } else {
+              timerState = 'work';
+              phaseTotalSec = s.workSec;
+              remainingSec = s.workSec;
+              playBoxingBell(1);
+            }
+          }
+          timerRunning = true;
+          updateTimerUI();
+          timerInterval = setInterval(tickTimer, 1000);
+        }
+      });
+
+      document.getElementById('roundsMinusBtn').addEventListener('click', () => {
+        const inp = document.getElementById('roundsInput');
+        inp.value = Math.max(1, (parseInt(inp.value, 10) || 1) - 1);
+        if (timerState === 'idle') resetTimer();
+      });
+      document.getElementById('roundsPlusBtn').addEventListener('click', () => {
+        const inp = document.getElementById('roundsInput');
+        inp.value = Math.min(50, (parseInt(inp.value, 10) || 1) + 1);
+        if (timerState === 'idle') resetTimer();
+      });
+      ['workMinInput', 'workSecInput', 'restMinInput', 'restSecInput', 'roundsInput', 'prepDelaySelect'].forEach(id => {
+        document.getElementById(id).addEventListener('change', () => {
+          if (timerState === 'idle') resetTimer();
+        });
+      });
+      document.getElementById('clearLoadedRoutineBtn').addEventListener('click', () => {
+        document.getElementById('loadedRoutineBanner').classList.add('hidden');
+      });
+
+      // --- Wire Routines ---
+      document.getElementById('openAddRoutineBtn').addEventListener('click', () => openRoutineModal(null));
+      document.getElementById('closeRoutineModalBtn').addEventListener('click', () => document.getElementById('routineModal').classList.add('hidden'));
+      document.getElementById('cancelRoutineModalBtn').addEventListener('click', () => document.getElementById('routineModal').classList.add('hidden'));
+
+      document.getElementById('saveRoutineBtn').addEventListener('click', () => {
+        const name = document.getElementById('rNameInput').value.trim();
+        if (!name) { showToast('Enter a routine name'); return; }
+        const id = document.getElementById('editRoutineId').value;
+        const obj = {
+          id: id || ('rt_' + Date.now()),
+          name: name,
+          mode: document.getElementById('rModeInput').value,
+          rounds: Math.max(1, parseInt(document.getElementById('rRoundsInput').value, 10) || 1),
+          workSec: Math.max(5, parseInt(document.getElementById('rWorkSecInput').value, 10) || 180),
+          restSec: Math.max(0, parseInt(document.getElementById('rRestSecInput').value, 10) || 0),
+          notes: document.getElementById('rNotesInput').value.trim()
+        };
+        if (id) {
+          const idx = routines.findIndex(r => r.id === id);
+          if (idx >= 0) routines[idx] = obj;
+        } else {
+          routines.unshift(obj);
+        }
+        safeWriteJSON(STORE_KEYS.routines, routines);
+        renderRoutines();
+        document.getElementById('routineModal').classList.add('hidden');
+        showToast('Routine saved');
+      });
+
+      document.getElementById('routinesList').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const action = btn.dataset.action;
+        const id = btn.dataset.id;
+        const r = routines.find(x => x.id === id);
+        if (!r) return;
+        if (action === 'load') {
+          loadConfigToTimer(r.name, r.mode, r.rounds, r.workSec, r.restSec);
+        } else if (action === 'edit') {
+          openRoutineModal(r);
+        } else if (action === 'delete') {
+          routines = routines.filter(x => x.id !== id);
+          safeWriteJSON(STORE_KEYS.routines, routines);
+          renderRoutines();
+          showToast('Routine deleted');
+        }
+      });
+
+      // --- Wire S&C ---
+      document.getElementById('openAddScBtn').addEventListener('click', () => openScModal(null));
+      document.getElementById('closeScModalBtn').addEventListener('click', () => document.getElementById('scModal').classList.add('hidden'));
+      document.getElementById('cancelScModalBtn').addEventListener('click', () => document.getElementById('scModal').classList.add('hidden'));
+
+      document.getElementById('scResetAllBtn').addEventListener('click', () => {
+        scItems.forEach(item => { item.done = 0; });
+        safeWriteJSON(STORE_KEYS.sc, scItems);
+        renderScList();
+        showToast('All reps reset');
+      });
+
+      document.getElementById('saveScBtn').addEventListener('click', () => {
+        const name = document.getElementById('scNameInput').value.trim();
+        if (!name) { showToast('Enter an exercise name'); return; }
+        const id = document.getElementById('editScId').value;
+        const target = Math.max(1, parseInt(document.getElementById('scTargetInput').value, 10) || 100);
+        if (id) {
+          const item = scItems.find(x => x.id === id);
+          if (item) { item.name = name; item.target = target; }
+        } else {
+          scItems.push({ id: 'sc_' + Date.now(), name: name, done: 0, target: target });
+        }
+        safeWriteJSON(STORE_KEYS.sc, scItems);
+        renderScList();
+        document.getElementById('scModal').classList.add('hidden');
+        showToast('Exercise saved');
+      });
+
+      document.getElementById('scList').addEventListener('click', (e) => {
+        const deltaBtn = e.target.closest('button[data-sc-delta]');
+        if (deltaBtn) {
+          const item = scItems.find(x => x.id === deltaBtn.dataset.id);
+          if (!item) return;
+          const delta = parseInt(deltaBtn.dataset.scDelta, 10) || 0;
+          item.done = Math.max(0, item.done + delta);
+          safeWriteJSON(STORE_KEYS.sc, scItems);
+          renderScList();
+          return;
+        }
+        const actBtn = e.target.closest('button[data-sc-action]');
+        if (!actBtn) return;
+        const id = actBtn.dataset.id;
+        if (actBtn.dataset.scAction === 'edit') {
+          const item = scItems.find(x => x.id === id);
+          if (item) openScModal(item);
+        } else if (actBtn.dataset.scAction === 'delete') {
+          scItems = scItems.filter(x => x.id !== id);
+          safeWriteJSON(STORE_KEYS.sc, scItems);
+          renderScList();
+          showToast('Exercise deleted');
+        }
+      });
+
+      // --- Wire Challenges & Sparring Rounds ---
+      document.querySelectorAll('.chal-filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          chalFilter = btn.dataset.chalFilter;
+          document.querySelectorAll('.chal-filter-btn').forEach(b => {
+            const active = b.dataset.chalFilter === chalFilter;
+            b.className = active
+              ? 'chal-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-bold uppercase tracking-wider bg-red-600 text-white transition active:scale-95'
+              : 'chal-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-bold uppercase tracking-wider bg-slate-800 border border-slate-700 text-slate-300 hover:text-white transition active:scale-95';
+          });
+          renderChallengesGrid();
+        });
+      });
+
+      document.getElementById('chalStartPauseBtn').addEventListener('click', () => {
+        if (chalRunning) {
+          clearInterval(chalInterval);
+          chalRunning = false;
+        } else {
+          chalRunning = true;
+          chalInterval = setInterval(() => {
+            chalElapsedSec++;
+            updateChallengeUI();
+          }, 1000);
+        }
+        updateChallengeUI();
+      });
+
+      document.getElementById('chalResetBtn').addEventListener('click', () => {
+        clearInterval(chalInterval);
+        chalRunning = false;
+        chalElapsedSec = 0;
+        updateChallengeUI();
+      });
+
+      document.getElementById('chalSavePbBtn').addEventListener('click', () => {
+        const inputEl = document.getElementById('chalManualScoreInput');
+        const val = parseInt(inputEl.value, 10);
+        if (isNaN(val) || val < 0) {
+          showToast('Enter a valid punch count');
+          return;
+        }
+        const prev = chalPbs[activeChallenge.id] || 0;
+        if (val > prev) {
+          chalPbs[activeChallenge.id] = val;
+          safeWriteJSON(STORE_KEYS.chalPb, chalPbs);
+          updateChallengeUI();
+          renderChallengesGrid();
+          showToast('New PB Saved: ' + val.toLocaleString() + '!');
+        } else {
+          showToast('Current PB is still ' + prev.toLocaleString());
+        }
+        inputEl.value = '';
+      });
+
+      document.getElementById('chalLoadToTimerBtn').addEventListener('click', () => {
+        if (!activeChallenge.timer) return;
+        const t = activeChallenge.timer;
+        loadConfigToTimer(activeChallenge.title, t.mode, t.rounds, t.workSec, t.restSec);
+      });
+
+      document.getElementById('challengesGrid').addEventListener('click', (e) => {
+        const loadBtn = e.target.closest('button[data-chal-load]');
+        if (loadBtn) {
+          const found = CHALLENGES.find(c => c.id === loadBtn.dataset.chalLoad);
+          if (found && found.timer) {
+            loadConfigToTimer(found.title, found.timer.mode, found.timer.rounds, found.timer.workSec, found.timer.restSec);
+          }
+          return;
+        }
+        const cardBtn = e.target.closest('button[data-chal-id]');
+        if (!cardBtn) return;
+        const found = CHALLENGES.find(c => c.id === cardBtn.dataset.chalId);
+        if (!found) return;
+        clearInterval(chalInterval);
+        chalRunning = false;
+        chalElapsedSec = 0;
+        activeChallenge = found;
+        updateChallengeUI();
+        renderChallengesGrid();
+      });
+
+      // --- Wire Camp (Calculator, Timeline, Calendar, Phases) ---
+      ['calcAge', 'calcHeight', 'calcCurrentWeight', 'calcGoalWeight', 'calcActivity'].forEach(id => {
+        const el = document.getElementById(id);
+        el.addEventListener('input', () => { runMacroCalculator(); updateCampTimeline(); });
+        el.addEventListener('change', () => { runMacroCalculator(); updateCampTimeline(); });
+      });
+
+      ['campWeeksInput', 'campStartDateInput'].forEach(id => {
+        const el = document.getElementById(id);
+        el.addEventListener('input', updateCampTimeline);
+        el.addEventListener('change', updateCampTimeline);
+      });
+
+      document.getElementById('calPrevBtn').addEventListener('click', () => {
+        calMonth--;
+        if (calMonth < 0) { calMonth = 11; calYear--; }
+        renderCalendar();
+      });
+      document.getElementById('calNextBtn').addEventListener('click', () => {
+        calMonth++;
+        if (calMonth > 11) { calMonth = 0; calYear++; }
+        renderCalendar();
+      });
+      document.getElementById('calendarGrid').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-cal-key]');
+        if (!btn) return;
+        const key = btn.dataset.calKey;
+        if (calLogs[key]) {
+          delete calLogs[key];
+          showToast('Workout removed: ' + key);
+        } else {
+          calLogs[key] = true;
+          showToast('Workout logged: ' + key);
+        }
+        safeWriteJSON(STORE_KEYS.cal, calLogs);
+        renderCalendar();
+      });
+
+      document.getElementById('phasesContainer').addEventListener('input', (e) => {
+        if (!e.target.classList.contains('phase-note-input')) return;
+        phaseNotes[e.target.dataset.phaseId] = e.target.value;
+        safeWriteJSON(STORE_KEYS.phases, phaseNotes);
+      });
+    });
+  </script>
+</body>
+</html>
